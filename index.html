@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Suvom's PDF Library</title>
+  <style>
+    body {
+      margin: 0;
+      font-family: Inter, sans-serif;
+      background: #0b0f14;
+      color: #e8f0ff;
+      line-height: 1.7;
+    }
+    header { text-align: center; padding: 2rem 1rem; }
+    header h1 { margin: 0.25rem 0; font-size: 2.2rem; }
+    .tagline { color: #9fb3c8; }
+    #search {
+      width: 100%; padding: 0.75rem; border-radius: 10px;
+      border: 1px solid transparent; background: #121824; color: #e8f0ff;
+    }
+    .library { max-width: 920px; margin: 1rem auto; padding: 0 1rem; }
+    #story-list { list-style: none; padding: 0; display: grid; grid-template-columns: repeat(auto-fill,minmax(260px,1fr)); gap: 1rem; }
+    #story-list li { background: #121824; border: 1px solid #1b2333; border-radius: 16px; padding: 1rem; }
+    #story-list h3 { margin: 0 0 0.35rem; font-size: 1.05rem; }
+    .meta { font-size: 0.9rem; color: #9fb3c8; }
+    .desc { font-size: 0.85rem; margin: 0.5rem 0; color: #cbd6e2; }
+    .story { display: none; max-width: 920px; margin: 2rem auto; padding: 0 1rem; }
+    .story.active { display: block; }
+    .back { display: inline-block; margin-bottom: 1rem; color: #00e5ff; text-decoration: none; }
+    embed { border: 1px solid #1b2333; border-radius: 8px; }
+    footer { text-align: center; color: #9fb3c8; padding: 2rem 1rem; border-top: 1px solid #1b2333; }
+    .upload-form { max-width: 600px; margin: 2rem auto; background: #121824; padding: 1rem; border-radius: 12px; }
+    .upload-form input, .upload-form textarea {
+      width: 100%; margin: 0.5rem 0; padding: 0.5rem; border-radius: 6px; border: none;
+    }
+    .upload-form button {
+      background: #7c5cff; color: white; border: none; padding: 0.75rem 1rem;
+      border-radius: 6px; cursor: pointer;
+    }
+    .upload-form button:hover { background: #5a3fd9; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Suvom's PDF Library</h1>
+    <p class="tagline">Upload your stories as PDFs with title and description.</p>
+    <input type="search" id="search" placeholder="Search titles…" />
+  </header>
+
+  <!-- Upload form -->
+  <section class="upload-form">
+    <h2>Add a New Story</h2>
+    <input type="text" id="title" placeholder="Story Title" />
+    <input type="text" id="meta" placeholder="Genre / Tags" />
+    <textarea id="desc" placeholder="Short description"></textarea>
+    <input type="file" id="pdf" accept="application/pdf" />
+    <button id="addStory">Add to Library</button>
+  </section>
+
+  <main>
+    <!-- Library view -->
+    <section class="library" id="library">
+      <ul id="story-list">
+        <!-- New stories will appear here -->
+      </ul>
+    </section>
+
+    <!-- Story pages container -->
+    <div id="stories"></div>
+  </main>
+
+  <footer>
+    <p>© <span id="year"></span> Suvom · Synthrix Studio</p>
+  </footer>
+
+  <script>
+    document.getElementById('year').textContent = new Date().getFullYear();
+    const search = document.getElementById('search');
+    const items = [];
+    search.addEventListener('input', () => {
+      const q = search.value.trim().toLowerCase();
+      items.forEach(li => {
+        const text = li.innerText.toLowerCase();
+        li.style.display = text.includes(q) ? '' : 'none';
+      });
+    });
+
+    const addBtn = document.getElementById('addStory');
+    const storyList = document.getElementById('story-list');
+    const storiesDiv = document.getElementById('stories');
+    let storyCount = 0;
+
+    addBtn.addEventListener('click', () => {
+      const title = document.getElementById('title').value.trim();
+      const meta = document.getElementById('meta').value.trim();
+      const desc = document.getElementById('desc').value.trim();
+      const file = document.getElementById('pdf').files[0];
+      if (!title || !file) {
+        alert("Please add a title and select a PDF.");
+        return;
+      }
+      storyCount++;
+      const storyId = "story" + storyCount;
+      const url = URL.createObjectURL(file);
+
+      // Add to library list
+      const li = document.createElement('li');
+      li.innerHTML = `<a href="#" data-story="${storyId}">
+                        <h3>${title}</h3>
+                        <p class="meta">${meta}</p>
+                        <p class="desc">${desc}</p>
+                      </a>`;
+      storyList.appendChild(li);
+      items.push(li);
+
+      // Add story section
+      const section = document.createElement('section');
+      section.className = "story";
+      section.id = storyId;
+      section.innerHTML = `
+        <a href="#" class="back" data-back>← Back to Library</a>
+        <h2>${title}</h2>
+        <p>${desc}</p>
+        <embed src="${url}" type="application/pdf" width="100%" height="600px" />
+      `;
+      storiesDiv.appendChild(section);
+
+      // Navigation
+      li.querySelector('a').addEventListener('click', e => {
+        e.preventDefault();
+        document.getElementById('library').style.display = 'none';
+        document.querySelectorAll('.story').forEach(s => s.classList.remove('active'));
+        section.classList.add('active');
+      });
+      section.querySelector('[data-back]').addEventListener('click', e => {
+        e.preventDefault();
+        document.getElementById('library').style.display = '';
+        document.querySelectorAll('.story').forEach(s => s.classList.remove('active'));
+      });
+
+      // Reset form
+      document.getElementById('title').value = "";
+      document.getElementById('meta').value = "";
+      document.getElementById('desc').value = "";
+      document.getElementById('pdf').value = "";
+    });
+  </script>
+</body>
+</html>
